@@ -1,0 +1,21 @@
+[package]
+name = "adrian-log"
+description = "Structured tracing events for command-line programs and embedded Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["writer"]
+writer = ["dep:chrono","dep:getrandom","dep:tracing-subscriber","dep:serde"]
+ship = ["writer","dep:ureq"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"], optional=true }
+getrandom = { version="0.4", optional=true }
+serde = {workspace=true,optional=true}
+serde_json.workspace = true
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"],optional=true }
+ureq = {version = "3", optional = true}

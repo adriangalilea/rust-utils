@@ -28,3 +28,23 @@ Pass the derived command to `Program::new` and call `parse_from` before opening 
 - `Program::skill` takes the routing description and domain guidance. Command names and summaries come from Clap. `skill show` renders Markdown without touching disk. `skill install` links the managed copy into existing Codex and Claude homes. `skill` reports freshness. `skill remove` unlinks only managed entries. Run the new binary's installer with each upgrade.
 
 Use the [shared conformance harness](https://github.com/adriangalilea/utils/tree/main/conformance) against a built executable. It checks every advertised command and runs the skill lifecycle in a temporary home.
+
+## adrian-log
+
+Use ordinary `tracing` events and spans. For a standalone binary, attach the writer to a subscriber you own.
+
+```rust
+use tracing_subscriber::prelude::*;
+let subscriber = tracing_subscriber::registry().with(adrian_log::Events::new("indexer"));
+tracing::subscriber::with_default(subscriber, || {
+    tracing::info_span!("index", files = 3).in_scope(|| {
+        tracing::info!(target: "indexer::disk", bytes = 4096, "read");
+    });
+});
+```
+
+Declare `err = tracing::field::Empty` on a fallible span and record an error there to mark failure. Use `traceparent(&span)` for the outgoing header. Wrap explicitly sensitive formatting arguments in `Redacted`. Neither the visitor nor the writer can infer which arbitrary strings contain secrets.
+
+The writer defaults to human stderr on a terminal and JSON elsewhere. It reads `LOG_FORMAT`, `LOG_TIME`, `LOG_LEVEL`, scoped levels, `LOG_SERVICE`, `TRACEPARENT` and the optional record file settings from the [event contract](https://github.com/adriangalilea/utils). HTTP delivery requires the `ship` feature, `.with_shipping()` and `LOG_SHIP`. A bounded background queue drops excess events and warns once. Drop the scoped subscriber before exit to drain it. A global subscriber can outlive shutdown.
+
+Embedded hosts can disable default features and use `Fields` to collect a message and JSON fields, or `Capture` with a typed store for a foreign interface. Neither installs a subscriber or opens a file or connection.
