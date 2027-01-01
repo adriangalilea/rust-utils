@@ -1,0 +1,30 @@
+# rust-utils
+
+Small Rust libraries for command-line programs. Each crate has its own dependencies. The [measure example](cli/examples/measure.rs) is a complete executable.
+
+```sh
+cargo build --locked --example measure
+target/debug/examples/measure size 'café' --json
+target/debug/examples/measure size --schema
+target/debug/examples/measure --help --json
+target/debug/examples/measure skill show
+```
+
+## adrian-cli
+
+Keep Clap's parser and derive the wire shape from the type you serialize. Add output metadata on the command itself.
+
+```rust
+/// Count characters and UTF-8 bytes
+#[command(add = Output::json::<Size>())]
+Size { text: String }
+```
+
+Pass the derived command to `Program::new` and call `parse_from` before opening files, credentials, clients or runtimes. Declare a global boolean `--json` in the parser. Only `Some(args)` starts the application. Write machine data with `emit`. The caller owns the error vocabulary and exit status.
+
+- `Output::json::<T>()` describes one value. `Output::stream::<T>()` describes one record per line. `Output::terminal()` refuses machine output. `Output::custom` takes a lazy schema provider for types defined by an external protocol.
+- `permissions` describes the application's access requirements. The application enforces them. An argument or a description cannot grant access.
+- `--help --json` walks the actual command tree. A missing output declaration on any visible leaf fails discovery. `--schema` uses the serialization view of the type and works without required execution arguments. The command metadata uses Clap's `unstable-ext` feature, constrained to the tested minor line.
+- `Program::skill` takes the routing description and domain guidance. Command names and summaries come from Clap. `skill show` renders Markdown without touching disk. `skill install` links the managed copy into existing Codex and Claude homes. `skill` reports freshness. `skill remove` unlinks only managed entries. Run the new binary's installer with each upgrade.
+
+Use the [shared conformance harness](https://github.com/adriangalilea/utils/tree/main/conformance) against a built executable. It checks every advertised command and runs the skill lifecycle in a temporary home.
